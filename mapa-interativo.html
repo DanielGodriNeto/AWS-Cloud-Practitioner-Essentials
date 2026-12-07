@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mapa Interativo — AWS Cloud Practitioner Essentials (Módulos 1–6)</title>
+  <style>
+    :root {
+      --paper: #0d1117; --ink: #e6edf3; --mute: #8b949e; --line: #30363d; --card: #161b22;
+      --acc: #f59e0b; --teal: #38bdf8; --ok-bg: rgba(16,185,129,0.14); --bad-bg: rgba(248,81,73,0.14);
+      --font-mono: "Cascadia Code", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 30px 20px 72px; }
+    h1, h2, h3 { font-family: var(--font-mono); margin: 0 0 8px; letter-spacing: -0.02em; }
+    .eyebrow { font: 700 0.76rem var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--acc); margin-bottom: 6px; }
+    .lead { color: var(--mute); max-width: 78ch; margin: 0 0 20px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 22px; }
+    .tab { border: 1px solid var(--line); background: var(--card); color: var(--mute); padding: 8px 16px; border-radius: 6px; font: 600 0.85rem var(--font-mono); cursor: pointer; transition: 0.15s; }
+    .tab.active { background: rgba(245,158,11,0.14); color: var(--acc); border-color: var(--acc); }
+    .view { display: none; }
+    .view.active { display: block; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; margin-bottom: 18px; }
+    .graph-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 880px) { .graph-grid { grid-template-columns: 1fr; } }
+    svg.graph {
+      width: 100%; height: 470px; background-color: #0d1117;
+      background-image: linear-gradient(to right, rgba(48,54,61,0.32) 1px, transparent 1px), linear-gradient(to bottom, rgba(48,54,61,0.32) 1px, transparent 1px);
+      background-size: 22px 22px; border: 1px solid var(--line); border-radius: 8px;
+    }
+    .node { cursor: pointer; outline: none; }
+    .node rect { fill: #161b22; stroke: #30363d; stroke-width: 1.6; rx: 6; transition: fill 0.15s, stroke 0.15s; }
+    .node.m2 rect { stroke: var(--teal); }
+    .node:hover rect { stroke: var(--acc); }
+    .node.active rect { fill: rgba(245,158,11,0.18); stroke: var(--acc); }
+    .node.m2.active rect { fill: rgba(56,189,248,0.18); stroke: var(--teal); }
+    .node text { font: 600 11.5px var(--font-mono); fill: var(--ink); pointer-events: none; }
+    .node.active text { fill: #ffffff; }
+    .edge { stroke: #484f58; stroke-width: 1.4; fill: none; }
+    .pill { display: inline-block; font: 700 0.74rem var(--font-mono); padding: 3px 9px; border-radius: 4px; background: #21262d; color: var(--ink); margin: 2px 4px 2px 0; }
+    .pill.teal { background: rgba(56,189,248,0.14); color: var(--teal); }
+    .pill.acc { background: rgba(245,158,11,0.15); color: var(--acc); }
+    .az-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 12px 0; }
+    .az-box { border: 1.5px solid #10b981; background: var(--ok-bg); color: var(--ink); border-radius: 8px; padding: 12px; cursor: pointer; text-align: center; font-family: var(--font-mono); }
+    .az-box.down { border-color: #f85149; background: var(--bad-bg); }
+    .az-box b { display: block; margin-bottom: 3px; }
+    .status-bar { padding: 10px 14px; border-radius: 6px; font: 600 0.88rem var(--font-mono); background: var(--ok-bg); color: #34d399; border: 1px solid rgba(16,185,129,0.35); margin-top: 10px; }
+    .status-bar.warn { background: rgba(245,158,11,0.14); color: var(--acc); border-color: rgba(245,158,11,0.35); }
+    .status-bar.err { background: var(--bad-bg); color: #f85149; border-color: rgba(248,81,73,0.35); }
+    .srm-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+    .btn-sm { border: 1px solid var(--line); background: #21262d; color: var(--ink); padding: 5px 11px; border-radius: 6px; font: 600 0.8rem var(--font-mono); cursor: pointer; }
+    .btn-sm.active { background: rgba(245,158,11,0.16); color: var(--acc); border-color: var(--acc); }
+    .btn-sm.ok { background: #10b981; border-color: #10b981; color: #09090b; }
+    .btn-sm.bad { background: #f85149; border-color: #f85149; color: #fff; }
+    .q-card { border-bottom: 1px solid var(--line); padding: 14px 0; }
+    .opt { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: #0d1117; color: var(--ink); cursor: pointer; font: inherit; }
+    .opt:hover { border-color: var(--acc); }
+    .opt.correct { background: var(--ok-bg); border-color: #10b981; font-weight: 600; color: #6ee7b7; }
+    .opt.wrong { background: var(--bad-bg); border-color: #f85149; color: #fca5a5; }
+    .rationale { margin-top: 8px; font-size: 0.88rem; color: var(--mute); display: none; }
+    .rationale.show { display: block; }
+    select { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #0d1117; color: var(--ink); font: inherit; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">AWS Cloud Practitioner Essentials · Módulos 1 a 13 (100% Concluído · Certificado Emitido)</div>
+  <h1>Mapa Global Interativo &amp; Laboratório</h1>
+  <div style="background:#21262d;border-radius:99px;height:10px;max-width:420px;margin:8px 0 12px;overflow:hidden;"><div style="background:#10b981;width:100%;height:100%;"></div></div>
+  <p class="lead">Grafo clicável dos Módulos 1–6, simuladores práticos (Multi-AZ + Latência, Consultor AWS, Shared Responsibility) e simulado de <b>56 questões</b> com <b>Modo Prova Cronometrada (CLF-C02)</b> e revisão <b>só do que errei</b>.</p>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="grafo">1. Grafo Global (M1–M6)</button>
+    <button class="tab" data-tab="lab">2. Laboratórios Práticos</button>
+    <button class="tab" data-tab="quiz">3. Simulado &amp; Prova (56 questões)</button>
+  </div>
+
+  <!-- TAB 1: GRAFO GLOBAL -->
+  <section id="grafo" class="view active">
+    <div class="graph-grid">
+      <svg class="graph" viewBox="0 0 680 460">
+        <!-- M1 edges -->
+        <path class="edge" d="M170,56 L95,112" /><path class="edge" d="M170,56 L245,112" />
+        <path class="edge" d="M95,156 L95,212" /><path class="edge" d="M245,156 L245,212" />
+        <!-- M2 edges -->
+        <path class="edge" d="M500,56 L420,112" /><path class="edge" d="M500,56 L580,112" />
+        <path class="edge" d="M420,156 L420,212" /><path class="edge" d="M580,156 L580,212" />
+        <path class="edge" d="M420,256 L500,316" /><path class="edge" d="M580,256 L500,316" />
+        <path class="edge" d="M500,360 L500,404" />
+        <!-- Cross M1 -> M2 -->
+        <path class="edge" stroke-dasharray="5,4" d="M245,234 L420,234" />
+
+        <g class="node active" role="button" tabindex="0" data-id="m1" transform="translate(70,14)"><rect width="200" height="42"/><text x="100" y="26" text-anchor="middle">M1: Intro to the Cloud</text></g>
+        <g class="node" role="button" tabindex="0" data-id="n1" transform="translate(20,112)"><rect width="150" height="44"/><text x="75" y="20" text-anchor="middle">01–02. Cloud &amp;</text><text x="75" y="36" text-anchor="middle">Deploy Models</text></g>
+        <g class="node" role="button" tabindex="0" data-id="n3" transform="translate(180,112)"><rect width="140" height="44"/><text x="70" y="20" text-anchor="middle">03. 6 Benefícios</text><text x="70" y="36" text-anchor="middle">da Nuvem</text></g>
+        <g class="node" role="button" tabindex="0" data-id="n4" transform="translate(20,212)"><rect width="150" height="44"/><text x="75" y="20" text-anchor="middle">04. Infra Global</text><text x="75" y="36" text-anchor="middle">(Regions &amp; AZs)</text></g>
+        <g class="node" role="button" tabindex="0" data-id="n5" transform="translate(180,212)"><rect width="140" height="44"/><text x="70" y="20" text-anchor="middle">05. Shared</text><text x="70" y="36" text-anchor="middle">Responsibility</text></g>
+
+        <g class="node m2" role="button" tabindex="0" data-id="m2" transform="translate(390,14)"><rect width="220" height="42"/><text x="110" y="26" text-anchor="middle">M2: Compute in the Cloud</text></g>
+        <g class="node m2" role="button" tabindex="0" data-id="n8" transform="translate(345,112)"><rect width="150" height="44"/><text x="75" y="20" text-anchor="middle">08–09. EC2 &amp;</text><text x="75" y="36" text-anchor="middle">5 Famílias</text></g>
+        <g class="node m2" role="button" tabindex="0" data-id="n10" transform="translate(510,112)"><rect width="150" height="44"/><text x="75" y="20" text-anchor="middle">10–11. CLI/SDK</text><text x="75" y="36" text-anchor="middle">&amp; AMI Demo</text></g>
+        <g class="node m2" role="button" tabindex="0" data-id="n12" transform="translate(345,212)"><rect width="150" height="44"/><text x="75" y="20" text-anchor="middle">12. 5 Preços</text><text x="75" y="36" text-anchor="middle">EC2 (FinOps)</text></g>
+        <g class="node m2" role="button" tabindex="0" data-id="n13" transform="translate(510,212)"><rect width="150" height="44"/><text x="75" y="20" text-anchor="middle">13. EC2 Auto</text><text x="75" y="36" text-anchor="middle">Scaling</text></g>
+        <g class="node m2" role="button" tabindex="0" data-id="n14" transform="translate(415,316)"><rect width="170" height="44"/><text x="85" y="20" text-anchor="middle">14. Elastic Load</text><text x="85" y="36" text-anchor="middle">Balancing (ELB)</text></g>
+        <g class="node m2" role="button" tabindex="0" data-id="n15" transform="translate(405,404)"><rect width="190" height="44"/><text x="95" y="20" text-anchor="middle">15. SQS &amp; SNS</text><text x="95" y="36" text-anchor="middle">(Loosely Coupled)</text></g>
+
+        <!-- M3 cluster -->
+        <path class="edge" d="M170,294 L95,346" /><path class="edge" d="M170,294 L245,346" />
+        <path class="edge" d="M170,294 L170,404" />
+        <g class="node" role="button" tabindex="0" data-id="m3" transform="translate(65,274)"><rect width="210" height="36" style="stroke:#c9462a;"/><text x="105" y="22" text-anchor="middle">M3: Compute Services</text></g>
+        <g class="node" role="button" tabindex="0" data-id="n17" transform="translate(15,346)"><rect width="150" height="44" style="stroke:#c9462a;"/><text x="75" y="20" text-anchor="middle">17–18. Serverless</text><text x="75" y="36" text-anchor="middle">&amp; AWS Lambda</text></g>
+        <g class="node" role="button" tabindex="0" data-id="n19" transform="translate(175,346)"><rect width="155" height="44" style="stroke:#c9462a;"/><text x="77" y="20" text-anchor="middle">19. ECR, ECS,</text><text x="77" y="36" text-anchor="middle">EKS &amp; Fargate</text></g>
+        <g class="node" role="button" tabindex="0" data-id="n20" transform="translate(70,404)"><rect width="200" height="44" style="stroke:#c9462a;"/><text x="100" y="20" text-anchor="middle">20. Beanstalk, Batch</text><text x="100" y="36" text-anchor="middle">&amp; Lightsail</text></g>
+      </svg>
+      <div class="panel" id="node-detail"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: LABS -->
+  <section id="lab" class="view">
+    <div class="panel">
+      <h2>Simulador A — Multi-AZ Failover &amp; Latência de Regions</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px;">
+        <label>Usuário em: <select id="user-loc" onchange="updateLatency()"><option value="br">Brasil (Curitiba)</option><option value="eu">Europa (Irlanda)</option><option value="as">Ásia (Singapura)</option></select></label>
+        <label>AWS Region: <select id="aws-reg" onchange="updateLatency()"><option value="sa-east-1">sa-east-1 (São Paulo)</option><option value="eu-west-1">eu-west-1 (Irlanda)</option><option value="ap-southeast-1">ap-southeast-1 (Singapura)</option></select></label>
+        <span class="pill teal" id="lat-badge">Latência estimada: ~18 ms (ótima)</span>
+      </div>
+      <div class="az-grid">
+        <div class="az-box" data-az="0"><b>AZ-1a</b><span>Operacional · Tráfego ativo</span></div>
+        <div class="az-box" data-az="1"><b>AZ-1b</b><span>Operacional · Tráfego ativo</span></div>
+        <div class="az-box" data-az="2"><b>AZ-1c</b><span>Operacional · Tráfego ativo</span></div>
+      </div>
+      <div class="status-bar" id="az-status">3/3 AZs saudáveis — ELB distribuindo tráfego com 0% downtime.</div>
+    </div>
+
+    <div class="panel">
+      <h2>Simulador B — Consultor Rápido AWS (Módulos 2 a 6)</h2>
+      <label>Escolha o cenário real:
+        <select id="ec2-scen" onchange="showAdvice()">
+          <option value="startup">Novo app web com tráfego incerto nos primeiros meses</option>
+          <option value="steady">Indústria com workloads previsíveis pelos próximos 3 anos</option>
+          <option value="mix">Workloads críticos contínuos + jobs batch tolerantes a interrupção</option>
+          <option value="bug">Notificar múltiplos engenheiros em tempo real quando um bug surge</option>
+          <option value="queue">Desacoplar API rápida de workers lentos de webhook em background</option>
+          <option value="lambda">Processar imagens automaticamente ao fazer upload em um bucket S3</option>
+          <option value="k8s">Guardar imagem Docker + orquestrar Kubernetes + sem gerenciar servidores</option>
+          <option value="batch">Rodar milhares de simulações científicas paralelas (protein folding)</option>
+          <option value="blog">Hospedar blog simples com tráfego baixo e preço mensal previsível</option>
+          <option value="iac">Implantar app multi-camadas em múltiplas Regions sem erro manual</option>
+          <option value="cvpn">Conectar força de trabalho remota global à VPC com auth avançada</option>
+          <option value="dx">Conexão física dedicada on-premises → VPC com alta banda e consistência</option>
+          <option value="cf">Entregar vídeos de treinamento globalmente com baixa latência</option>
+          <option value="ga">IPs estáticos + roteamento por saúde do endpoint na rede global AWS</option>
+          <option value="ebs">Block storage persistente para EC2 com snapshots point-in-time</option>
+          <option value="istore">Dados temporários de ML exigindo máximo I/O (perdem-se ao parar EC2)</option>
+          <option value="efs">Sistema de arquivos Linux (NFS) compartilhado por múltiplas EC2</option>
+          <option value="fsx">Compartilhamento Windows com SMB, Active Directory e deduplicação</option>
+          <option value="fgw">Migrar arquivos locais gradualmente para S3 mantendo cache local</option>
+          <option value="drs">Recuperação rápida point-in-time com replicação contínua contra desastres</option>
+        </select>
+      </label>
+      <div class="status-bar" id="ec2-advice" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Simulador C — Shared Responsibility (OF vs. IN the Cloud) · Placar: <b id="srm-score">0/6</b></h2>
+      <div id="srm-list"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: SIMULADO -->
+  <section id="quiz" class="view">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+        <h2>Simulado (M1–M6) — Placar: <span id="q-score">0</span> / 56 <span id="exam-timer" class="pill acc" style="display:none;margin-left:8px;">10:00</span></h2>
+        <div id="q-filters" style="display:flex;flex-wrap:wrap;gap:6px;">
+          <button class="btn-sm active" data-f="all" onclick="renderQuiz('all',this)">Todas (56)</button>
+          <button class="btn-sm" data-f="m1" onclick="renderQuiz('m1',this)">M1</button>
+          <button class="btn-sm" data-f="m2" onclick="renderQuiz('m2',this)">M2</button>
+          <button class="btn-sm" data-f="m3" onclick="renderQuiz('m3',this)">M3</button>
+          <button class="btn-sm" data-f="m4" onclick="renderQuiz('m4',this)">M4</button>
+          <button class="btn-sm" data-f="m5" onclick="renderQuiz('m5',this)">M5</button>
+          <button class="btn-sm" data-f="m6" onclick="renderQuiz('m6',this)">M6</button>
+          <button class="btn-sm" data-f="wrong" onclick="renderQuiz('wrong',this)">Só o que errei</button>
+          <button class="btn-sm" style="border-color:var(--acc);color:var(--acc);" onclick="startTimedExam()">Modo Prova (10 min)</button>
+          <button class="btn-sm" onclick="resetQuiz()">Resetar</button>
+        </div>
+      </div>
+      <div id="q-list"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const NODES = {
+  m1: { title: "Módulo 1: Introduction to the Cloud", file: "00-MAPA-AWS-Cloud-Practitioner.md", points: ["6 lições + 12 questões (8 oficiais + 4 simuladas).", "Base de cloud computing, Regions/AZs e Shared Responsibility."], trap: "Cloud NÃO substitui cliente-servidor; ela roda sobre ele." },
+  n1: { title: "01–02. Cloud Computing & Deploy Models", file: "02-Definicao-Cloud-e-Modelos-de-Deploy.md", points: ["On-demand + internet + pay-as-you-go.", "SQS (2004) → S3 e EC2 (2006).", "Cloud, On-premises e Hybrid (inclui multi-cloud)."], trap: "Desprovisionou → para de pagar na hora." },
+  n3: { title: "03. Os 6 Benefícios da Nuvem AWS", file: "03-Seis-Beneficios-da-Nuvem-AWS.md", points: ["Fixo→variável, economias de escala, parar de adivinhar capacidade, agilidade, sem manter data centers, ir global em minutos."], trap: "Tráfego imprevisível em lançamento = Stop guessing capacity." },
+  n4: { title: "04. Infraestrutura Global AWS", file: "04-Infraestrutura-Global-AWS.md", points: ["Region = 3+ AZs isoladas; AZ = 1+ data centers discretos.", "High Availability = downtime mínimo; Fault Tolerance = tolera múltiplas falhas."], trap: "Region NÃO é um único data center." },
+  n5: { title: "05. Shared Responsibility Model", file: "05-Modelo-de-Responsabilidade-Compartilhada.md", points: ["AWS = Security OF the Cloud (físico, hardware, hypervisor).", "Cliente = Security IN the Cloud (OS patches, apps, dados, criptografia client-side)."], trap: "AWS não tem backdoor no seu OS." },
+  m2: { title: "Módulo 2: Compute in the Cloud", file: "00-MAPA-AWS-Cloud-Practitioner.md", points: ["8 lições + 12 questões (8 oficiais + 4 simuladas).", "EC2, CLI/SDK, Preços, Auto Scaling, ELB e SQS/SNS."], trap: "Não confunda Auto Scaling (nº de instâncias) com ELB (distribuição de tráfego)." },
+  n8: { title: "08–09. Amazon EC2 & 5 Famílias", file: "09-Tipos-de-Instancias-EC2.md", points: ["Multi-tenancy = VMs isoladas pelo hypervisor no mesmo host.", "Famílias: General, Compute, Memory, Accelerated (GPU) e Storage Optimized."], trap: "Alto throughput de disco local = Storage Optimized (não Memory)." },
+  n10: { title: "10–11. Console, CLI, SDK & Demo EC2", file: "10-Provisionamento-AWS-Console-CLI-SDK.md", points: ["Tudo na AWS é API: Console (visual), CLI (automação/scripts), SDK/boto3 (código).", "AMI garante imagem consistente ao lançar instâncias."], trap: "Vantagem da CLI = automação e menos erros manuais." },
+  n12: { title: "12. Os 5 Modelos de Preço EC2", file: "12-Precificacao-EC2.md", points: ["On-Demand (sem compromisso), Savings Plans (críticos flexíveis), Reserved (até 75%, 1-3 anos), Spot (até 90%, tolera interrupção), Dedicated Hosts."], trap: "Críticos + jobs sem urgência = Savings Plans + Spot." },
+  n13: { title: "13. EC2 Auto Scaling", file: "13-Escalabilidade-EC2-Auto-Scaling.md", points: ["Elasticity = cresce E encolhe automaticamente.", "Dynamic Scaling (tempo real) + Predictive Scaling (ML).", "Min / Desired / Max capacity + AMI."], trap: "Auto Scaling ajusta instâncias por métricas; não roteia tráfego." },
+  n14: { title: "14. Elastic Load Balancing (ELB)", file: "14-Elastic-Load-Balancing-ELB.md", points: ["Ponto único de entrada que distribui tráfego entre instâncias saudáveis em múltiplas AZs.", "Trabalha em dupla com EC2 Auto Scaling."], trap: "ELB não cria instâncias; só distribui tráfego." },
+  n15: { title: "15. SQS & SNS (Loosely Coupled)", file: "15-Mensageria-e-Filas-SQS-SNS.md", points: ["Loosely coupled: se 1 componente falha, o resto continua operando.", "SQS = fila assíncrona (pull). SNS = Pub/Sub tempo real para múltiplos assinantes (push)."], trap: "Notificação imediata para vários times = SNS (não SQS)." },
+  m3: { title: "Módulo 3: Exploring Compute Services", file: "00-MAPA-AWS-Cloud-Practitioner.md", points: ["Serverless, AWS Lambda, Containers (ECR/ECS/EKS/Fargate), Elastic Beanstalk, AWS Batch e Lightsail."], trap: "Serverless não significa cliente gerencia nada — o código é sempre seu." },
+  n17: { title: "17–18. Serverless & AWS Lambda", file: "18-AWS-Lambda.md", points: ["Cliente gerencia apenas o código da aplicação; AWS gerencia servidores, OS, escala e HA.", "Lambda é event-driven (ex.: upload no S3 dispara processamento automático)."], trap: "Não use Lambda para banco relacional ou HPC de horas." },
+  n19: { title: "19. ECR, ECS, EKS & Fargate", file: "19-Containers-Orquestracao-ECR-ECS-EKS-Fargate.md", points: ["Containers garantem consistência dev→staging→prod.", "ECR = registro de imagens; ECS = orquestrador AWS; EKS = Kubernetes; Fargate = serverless para containers."], trap: "Trio Kubernetes sem servidor: ECR + EKS + Fargate." },
+  n20: { title: "20. Beanstalk, Batch & Lightsail", file: "20-Servicos-Adicionais-Beanstalk-Batch-Lightsail.md", points: ["Elastic Beanstalk = PaaS web rápido.", "AWS Batch = milhares de jobs paralelos (ex.: protein folding).", "Lightsail = blogs/sites simples com preço previsível."], trap: "Simulações paralelas em massa = AWS Batch; blog simples = Lightsail." }
+};
+
+function showNode(id) {
+  document.querySelectorAll('.node').forEach(n => n.classList.toggle('active', n.dataset.id === id));
+  const d = NODES[id];
+  document.getElementById('node-detail').innerHTML = `
+    <span class="pill teal">${d.file}</span>
+    <h2 style="margin-top:8px;">${d.title}</h2>
+    <ul>${d.points.map(p => `<li>${p}</li>`).join('')}</ul>
+    <p><span class="pill acc">Pegadinha de Prova</span> ${d.trap}</p>`;
+}
+document.querySelectorAll('.node').forEach(n => {
+  n.addEventListener('click', () => showNode(n.dataset.id));
+  n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showNode(n.dataset.id); } });
+});
+showNode('m2');
+
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+// Latency + AZ
+window.updateLatency = () => {
+  const u = document.getElementById('user-loc').value;
+  const r = document.getElementById('aws-reg').value;
+  const same = (u === 'br' && r === 'sa-east-1') || (u === 'eu' && r === 'eu-west-1') || (u === 'as' && r === 'ap-southeast-1');
+  const el = document.getElementById('lat-badge');
+  el.className = 'pill ' + (same ? 'teal' : 'acc');
+  el.textContent = same ? 'Latência estimada: ~18 ms (ótima — Region próxima!)' : 'Latência estimada: ~190–280 ms (alta — escolha uma Region próxima!)';
+};
+const azState = [true, true, true];
+document.querySelectorAll('.az-box').forEach(box => {
+  box.addEventListener('click', () => {
+    const i = +box.dataset.az;
+    azState[i] = !azState[i];
+    box.classList.toggle('down', !azState[i]);
+    box.querySelector('span').textContent = azState[i] ? 'Operacional · Tráfego ativo' : 'FORA DO AR · ELB redirecionou';
+    const up = azState.filter(Boolean).length;
+    const bar = document.getElementById('az-status');
+    bar.className = 'status-bar' + (up === 1 ? ' warn' : up === 0 ? ' err' : '');
+    bar.textContent = up >= 2 ? `${up}/3 AZs saudáveis — ELB fazendo failover automático, 0% downtime!`
+      : up === 1 ? `1/3 AZ saudável — App no ar (Fault Tolerance), mas sem redundância restante!`
+      : `0/3 AZs saudáveis — Indisponibilidade na Region!`;
+  });
+});
+
+// EC2/Messaging Advisor
+const ADVICE = {
+  startup: "Recomendação: On-Demand — sem compromisso longo enquanto testa e mede o tráfego real.",
+  steady: "Recomendação: Reserved Instances (1–3 anos) — até 75% de desconto para cargas estáveis e previsíveis.",
+  mix: "Recomendação: Savings Plans (workloads críticos) + Spot Instances (jobs batch tolerantes a interrupção, até 90% off).",
+  bug: "Recomendação: Amazon SNS — entrega notificações em tempo real para múltiplos assinantes simultaneamente (Pub/Sub).",
+  queue: "Recomendação: Amazon SQS — fila assíncrona que desacopla produtor e consumidor sem perder mensagens.",
+  lambda: "Recomendação: AWS Lambda — compute serverless event-driven que escala automaticamente a cada upload no S3.",
+  k8s: "Recomendação: Amazon ECR + Amazon EKS + AWS Fargate — armazena imagem, orquestra Kubernetes e roda sem gerenciar servidores.",
+  batch: "Recomendação: AWS Batch — agenda e escala automaticamente milhares de jobs paralelos em lote.",
+  blog: "Recomendação: Amazon Lightsail — pacote simples (compute + storage) com preço mensal previsível.",
+  iac: "Recomendação: AWS CloudFormation (IaC) — provisiona infra multi-Region via código com consistência e zero erro manual.",
+  cvpn: "Recomendação: AWS Client VPN — serviço gerenciado com autenticação avançada para trabalhadores remotos globais.",
+  dx: "Recomendação: AWS Direct Connect — link físico dedicado on-premises → VPC com maior banda e consistência.",
+  cf: "Recomendação: Amazon CloudFront — CDN que faz cache de vídeos e conteúdo estático nas Edge Locations.",
+  ga: "Recomendação: AWS Global Accelerator — IPs estáticos + failover inteligente pela rede global privada da AWS.",
+  ebs: "Recomendação: Amazon EBS + EBS Snapshots — volumes de bloco persistentes, redimensionáveis e com backups point-in-time.",
+  istore: "Recomendação: Amazon EC2 Instance Store — armazenamento temporário no host físico com máxima performance de I/O.",
+  efs: "Recomendação: Amazon EFS — file system elástico Linux (NFS/POSIX) compartilhado simultaneamente por várias EC2.",
+  fsx: "Recomendação: Amazon FSx for Windows File Server — SMB, Active Directory, deduplicação e latência sub-milissegundo.",
+  fgw: "Recomendação: AWS Storage Gateway (File Gateway) — interface local de arquivos para S3 com cache de baixa latência.",
+  drs: "Recomendação: AWS Elastic Disaster Recovery — replicação contínua e recuperação rápida point-in-time com mínimo downtime."
+};
+window.showAdvice = () => { document.getElementById('ec2-advice').textContent = ADVICE[document.getElementById('ec2-scen').value]; };
+showAdvice();
+
+// SRM
+const SRM = [
+  { t: "Segurança física dos data centers", a: "AWS" },
+  { t: "Patches de segurança no Sistema Operacional (OS)", a: "CLI" },
+  { t: "Criptografia client-side dos dados", a: "CLI" },
+  { t: "Manutenção de hardware e hypervisor", a: "AWS" },
+  { t: "Controle de acesso aos dados (IAM)", a: "CLI" },
+  { t: "Atualização do software base da infraestrutura", a: "AWS" }
+];
+let srmScore = 0; const srmDone = new Set();
+document.getElementById('srm-list').innerHTML = SRM.map((x, i) => `
+  <div class="srm-row"><span>${x.t}</span><div>
+    <button class="btn-sm" onclick="checkSRM(${i},'AWS',this)">AWS (OF)</button>
+    <button class="btn-sm" onclick="checkSRM(${i},'CLI',this)">Cliente (IN)</button>
+  </div></div>`).join('');
+window.checkSRM = (i, pick, btn) => {
+  if (srmDone.has(i)) return;
+  srmDone.add(i);
+  const ok = SRM[i].a === pick;
+  btn.classList.add(ok ? 'ok' : 'bad');
+  if (ok) srmScore++;
+  document.getElementById('srm-score').textContent = `${srmScore}/${SRM.length}`;
+};
+
+// Quiz 24 questions with localStorage persistence
+const QUIZ = [
+  { mod:"m1", q:"[M1] Qual afirmação descreve o modelo cliente-servidor na nuvem?", opts:["Cliente envia requests ao servidor; nuvem oferece servidores escaláveis pela internet.","Nuvem substituiu cliente-servidor.","Servidor só armazena dados."], ans:0, why:"A nuvem fornece servidores escaláveis dentro do modelo cliente-servidor." },
+  { mod:"m1", q:"[M1] Como responder ao gerente financeiro preocupado com custos fixos?", opts:["Mensalidade fixa alta.","Cloud entrega recursos pela internet no modelo pay-as-you-go.","Igual a data center próprio."], ans:1, why:"On-demand + pay-as-you-go troca custo fixo por variável." },
+  { mod:"m1", q:"[M1] Agência mantém infra local + usa AWS para apps específicos. Qual modelo?", opts:["Cloud","On-premises","Hybrid"], ans:2, why:"Hybrid integra on-premises + nuvem." },
+  { mod:"m1", q:"[M1] Reduzir overhead de manter infraestrutura física própria. Qual benefício?", opts:["Stop spending money running and maintaining data centers","Go global in minutes","Increase speed"], ans:0, why:"A AWS assume a operação física dos data centers." },
+  { mod:"m1", q:"[M1] Diferença entre AWS Region e Availability Zone?", opts:["Region = 1 DC; AZ = vários países.","Region = área geográfica com 3+ AZs; AZ = 1+ data centers discretos.","AZ contém 3+ Regions."], ans:1, why:"Region tem >= 3 AZs isoladas; AZ tem 1+ data centers." },
+  { mod:"m1", q:"[M1] Quais 2 benefícios da Infraestrutura Global para app web global?", opts:["High availability e Fault tolerance","Ease of use e Cost savings","Apenas Compliance"], ans:0, why:"Redundância global garante HA e FT." },
+  { mod:"m1", q:"[M1] Quem é responsável pela segurança física dos data centers?", opts:["Cliente","AWS (Security OF the Cloud)","Compartilhado"], ans:1, why:"Segurança física é 100% da AWS." },
+  { mod:"m1", q:"[M1] Quais 2 tarefas são do CLIENTE no Shared Responsibility?", opts:["Patches do OS e criptografia client-side","Segurança física e hardware","Hypervisor e rede física"], ans:0, why:"OS patches e criptografia client-side são Security IN the Cloud." },
+  { mod:"m1", q:"[M1 Simulada] Ao desprovisionar 10 servidores após campanha de 48h:", opts:["Paga o mês inteiro.","Para de pagar imediatamente.","Precisa abrir chamado."], ans:1, why:"Pay-as-you-go cobra apenas enquanto provisionado." },
+  { mod:"m1", q:"[M1 Simulada] Primeiro serviço público da AWS (Nov/2004)?", opts:["S3","EC2","SQS"], ans:2, why:"Amazon SQS (2004); S3 e EC2 vieram em 2006." },
+  { mod:"m1", q:"[M1 Simulada] Reduzir latência na Europa e Ásia:", opts:["Hospedar em Regions próximas (eu-west-1, ap-southeast-1) em >= 2 AZs.","Aumentar servidor em Seattle.","Usar on-premises."], ans:0, why:"Proximidade reduz latência; multi-AZ dá resiliência." },
+  { mod:"m1", q:"[M1 Simulada] A AWS pode entrar no OS do cliente para aplicar patch?", opts:["Sim, via backdoor.","Não; AWS não tem backdoor no OS do cliente.","Sim, no plano Enterprise."], ans:1, why:"OS é 100% responsabilidade do cliente." },
+  { mod:"m2", q:"[M2] Workloads críticos + jobs não sensíveis a tempo. Como otimizar custo?", opts:["Savings Plans (críticos) + Spot Instances (jobs sem urgência).","Spot para tudo.","On-Demand para tudo."], ans:0, why:"Previsibilidade nos críticos + até 90% off nos tolerantes a interrupção." },
+  { mod:"m2", q:"[M2] Novo app web com tráfego incerto sem compromisso longo:", opts:["Reserved Instances","Spot Instances","On-Demand"], ans:2, why:"On-Demand oferece flexibilidade total sem compromisso." },
+  { mod:"m2", q:"[M2] Workloads previsíveis pelos próximos 3 anos:", opts:["On-Demand","Reserved Instances","Spot Instances"], ans:1, why:"Reserved Instances dão até 75% de desconto para 1 ou 3 anos." },
+  { mod:"m2", q:"[M2] Papel principal da AMI ao escalar aplicações:", opts:["Backup de banco.","Fornecer imagem consistente para lançar novas instâncias.","Balancear tráfego."], ans:1, why:"AMI garante mesma configuração de software em cada nova EC2." },
+  { mod:"m2", q:"[M2] Como funciona o Amazon EC2 Auto Scaling?", opts:["Adiciona/remove instâncias automaticamente com base em métricas.","Apenas muda o instance type.","Exige ação manual."], ans:0, why:"Ajusta o nº de instâncias automaticamente conforme demanda/métricas." },
+  { mod:"m2", q:"[M2] Como EC2 Auto Scaling e ELB trabalham juntos?", opts:["Auto Scaling ajusta nº de instâncias; ELB distribui tráfego entre elas.","ELB escala instâncias; Auto Scaling roteia.","Não se conectam."], ans:0, why:"Auto Scaling = capacidade; ELB = distribuição de tráfego." },
+  { mod:"m2", q:"[M2] Se 1 componente falha em arquitetura loosely coupled:", opts:["Sistema inteiro cai.","Restante do sistema continua funcionando.","Precisa reiniciar tudo manualmente."], ans:1, why:"Componentes independentes isolam falhas." },
+  { mod:"m2", q:"[M2] Notificar múltiplos engenheiros imediatamente ao reportar um bug:", opts:["Amazon SQS","Amazon SNS","ELB"], ans:1, why:"Amazon SNS entrega notificações em tempo real para múltiplos destinatários." },
+  { mod:"m2", q:"[M2 Simulada] O que é multi-tenancy no EC2?", opts:["VMs isoladas pelo hypervisor compartilhando host físico.","Clientes compartilham o mesmo OS.","1 app por data center."], ans:0, why:"Hardware compartilhado com isolamento estrito via hypervisor." },
+  { mod:"m2", q:"[M2 Simulada] Analytics de dados locais com alto throughput de disco:", opts:["General Purpose","Storage Optimized","Accelerated Computing"], ans:1, why:"Storage Optimized foca em alto IOPS e throughput de disco local." },
+  { mod:"m2", q:"[M2 Simulada] Principal vantagem da AWS CLI sobre o Console?", opts:["Interface visual.","Automação e scripting, reduzindo passos manuais e erros.","Só funciona no Windows."], ans:1, why:"CLI permite scripts reproduzíveis e automação." },
+  { mod:"m2", q:"[M2 Simulada] Diferença entre Scalability e Elasticity?", opts:["Elasticity cresce E encolhe automaticamente conforme a demanda.","São sinônimos exatos.","Elasticity só aumenta capacidade."], ans:0, why:"Elasticidade inclui reduzir recursos quando a demanda cai." },
+  { mod:"m3", q:"[M3] O que o cliente gerencia em um serviço serverless como AWS Lambda?", opts:["Servidores físicos.","Nada — AWS gerencia tudo.","O código da aplicação."], ans:2, why:"No serverless o cliente gerencia apenas o código da aplicação." },
+  { mod:"m3", q:"[M3] Dev quer focar só em escrever e implantar código sem gerenciar servidores ou escala:", opts:["Unmanaged","Serverless","On-premises"], ans:1, why:"Serverless abstrai servidores, escala e disponibilidade." },
+  { mod:"m3", q:"[M3] Melhor cenário para AWS Lambda:", opts:["Processar imagens automaticamente ao subir no S3.","Rodar banco relacional complexo.","HPC de várias horas."], ans:0, why:"Lambda é ideal para cargas event-driven." },
+  { mod:"m3", q:"[M3] Guardar imagem de container + Kubernetes + sem gerenciar servidores:", opts:["S3 + ECS + EC2","Amazon ECR + Amazon EKS + AWS Fargate","ECR + Lambda + EC2"], ans:1, why:"ECR guarda, EKS orquestra Kubernetes, Fargate roda sem servidor." },
+  { mod:"m3", q:"[M3] Imagem no ECR precisa escalar containers por tráfego e checar saúde:", opts:["Amazon ECS ou Amazon EKS","EC2 manual","AWS Lambda"], ans:0, why:"ECS e EKS gerenciam ciclo de vida, escala e health checks de containers." },
+  { mod:"m3", q:"[M3] Garantir que a app rode igual em dev, staging e produção:", opts:["Recriar ambiente manual no EC2.","Empacotar a app em um container com todas as dependências.","Usar versões diferentes por ambiente."], ans:1, why:"Containers garantem portabilidade e consistência entre ambientes." },
+  { mod:"m3", q:"[M3] Milhares de simulações paralelas de protein folding sem tempo real:", opts:["AWS Batch","Amazon Lightsail","AWS Lambda"], ans:0, why:"AWS Batch agenda e escala filas de jobs paralelos em larga escala." },
+  { mod:"m3", q:"[M3] Blog simples com tráfego mínimo e preço previsível:", opts:["AWS Fargate","Amazon Lightsail","AWS Batch"], ans:1, why:"Lightsail entrega compute + storage simples com preço previsível." },
+  { mod:"m3", q:"[M3 Simulada] O que o AWS Fargate elimina ao rodar ECS/EKS?", opts:["A necessidade de gerenciar instâncias EC2 subjacentes.","O uso de imagens Docker.","O uso de ECR."], ans:0, why:"Fargate é o motor serverless de compute para containers." },
+  { mod:"m3", q:"[M3 Simulada] Vantagem do AWS Elastic Beanstalk?", opts:["Você sobe o código e a AWS provisiona EC2, ELB e Auto Scaling automaticamente.","Substitui o S3.","Só roda jobs batch."], ans:0, why:"Elastic Beanstalk é PaaS que automatiza o provisionamento web." },
+  { mod:"m4", q:"[M4] Quais 4 fatores considerar ao escolher uma AWS Region?", opts:["Compliance, proximidade dos clientes, disponibilidade de serviços e preço.","Apenas preço.","Velocidade do Wi-Fi local."], ans:0, why:"Os 4 fatores oficiais: compliance, proximity, feature availability e pricing." },
+  { mod:"m4", q:"[M4] Qual o propósito das AWS Edge Locations?", opts:["Fazer cache de conteúdo perto dos usuários para menor latência.","Substituir Availability Zones.","Rodar bancos relacionais."], ans:0, why:"Edge Locations ficam fora das Regions e aceleram entrega com cache." },
+  { mod:"m4", q:"[M4] Relação correta entre Regions, AZs e Edge Locations:", opts:["Regions têm múltiplas AZs; Edge Locations ficam fora das Regions fazendo cache.","Cada AZ tem 3 Regions.","São todos sinônimos."], ans:0, why:"Edge Locations ficam fora das AWS Regions." },
+  { mod:"m4", q:"[M4] Qual abordagem garante deploy consistente e repetível em múltiplas Regions?", opts:["Console manual.","Infrastructure as Code (IaC) com AWS CloudFormation.","E-mail para o suporte."], ans:1, why:"CloudFormation automatiza e padroniza deploys via código." },
+  { mod:"m5", q:"[M5] Serviço gerenciado com auth avançada para força de trabalho remota global:", opts:["AWS Site-to-Site VPN","AWS Client VPN","AWS Direct Connect"], ans:1, why:"AWS Client VPN conecta trabalhadores remotos individuais com segurança." },
+  { mod:"m5", q:"[M5] Conexão física dedicada on-premises → VPC com maior banda e consistência:", opts:["Internet Gateway","AWS Direct Connect","Amazon CloudFront"], ans:1, why:"Direct Connect é um link físico dedicado fora da internet pública." },
+  { mod:"m5", q:"[M5] Função principal do DNS:", opts:["Traduzir nomes de domínio legíveis em endereços IP.","Filtrar tráfego de EC2.","Criar subnets."], ans:0, why:"DNS resolve domínios para IPs." },
+  { mod:"m5", q:"[M5] Proteção de tráfego de rede na VPC sob responsabilidade do cliente:", opts:["Network ACLs e Security Groups.","Segurança física dos data centers.","Hardware físico."], ans:0, why:"Cliente configura Security Groups e Network ACLs (Security IN the Cloud)." },
+  { mod:"m5", q:"[M5] Entregar vídeos de treinamento e conteúdo estático mundialmente com baixa latência:", opts:["Amazon CloudFront","AWS Direct Connect","Amazon Route 53"], ans:0, why:"CloudFront acelera conteúdo via Edge Locations." },
+  { mod:"m5", q:"[M5] Gerenciar registro de domínios e rotear DNS dentro e fora da AWS:", opts:["Amazon Route 53","AWS Global Accelerator","Amazon CloudFront"], ans:0, why:"Route 53 gerencia domínios, DNS e health checks." },
+  { mod:"m5", q:"[M5] IPs estáticos + roteamento por saúde do endpoint na rede global AWS:", opts:["AWS Global Accelerator","Amazon CloudFront","AWS Client VPN"], ans:0, why:"Global Accelerator fornece IPs estáticos e failover inteligente." },
+  { mod:"m5", q:"[M5 Simulada] Qual firewall da VPC é STATEFUL e atua no nível da instância?", opts:["Security Group","Network ACL","Internet Gateway"], ans:0, why:"Security Group é stateful (nível instância, só Allow); NACL é stateless (subnet, Allow/Deny)." },
+  { mod:"m6", q:"[M6] Qual afirmação melhor descreve o Amazon EBS?", opts:["Cache em memória.","Storage temporário perdido ao parar EC2.","Block storage persistente anexado a instâncias EC2."], ans:2, why:"EBS fornece volumes em bloco persistentes que sobrevivem ao stop/terminate." },
+  { mod:"m6", q:"[M6] Dados temporários de ML exigindo máximo I/O (perdem-se ao parar a EC2):", opts:["Amazon EC2 Instance Store","Amazon EBS","Amazon S3"], ans:0, why:"Instance Store é fisicamente anexado ao host com máximo I/O, mas temporário." },
+  { mod:"m6", q:"[M6] Backups regulares point-in-time e ambientes duplicados de volumes EBS:", opts:["EBS Snapshots","Amazon EFS","Amazon FSx"], ans:0, why:"EBS Snapshots criam cópias point-in-time (completas/incrementais) para backup e DR." },
+  { mod:"m6", q:"[M6] Distribuir imagens/vídeos com capacidade ilimitada, URLs e lifecycle:", opts:["Amazon S3","Amazon EBS","Amazon EFS"], ans:0, why:"S3 é object storage ilimitado com URLs, controle de acesso e lifecycle." },
+  { mod:"m6", q:"[M6] Do que depende a precificação das S3 Storage Classes?", opts:["Custo/GB, taxas de retrieval e duração mínima de armazenamento.","Todas custam igual.","Apenas da Region."], ans:0, why:"Cada classe varia em custo/GB, taxa de recuperação e duração mínima." },
+  { mod:"m6", q:"[M6] File system Linux (NFS/POSIX) elástico compartilhado por múltiplas EC2:", opts:["Amazon EBS","Amazon EFS","Amazon S3"], ans:1, why:"EFS cresce/encolhe automaticamente e é acessado simultaneamente por várias EC2 Linux." },
+  { mod:"m6", q:"[M6] File shares Windows com SMB, Active Directory, deduplicação e latência sub-ms:", opts:["Amazon EFS","Amazon FSx for Windows File Server","AWS Storage Gateway"], ans:1, why:"FSx for Windows File Server é totalmente gerenciado para workloads Windows/SMB/AD." },
+  { mod:"m6", q:"[M6] Migrar arquivos locais gradualmente para S3 mantendo cache local de baixa latência:", opts:["AWS Storage Gateway – File Gateway","Amazon S3 Glacier","Amazon EBS"], ans:0, why:"File Gateway expõe S3 como interface de arquivos local com cache." },
+  { mod:"m6", q:"[M6] Minimizar downtime e perda de dados com recuperação rápida point-in-time:", opts:["AWS Elastic Disaster Recovery","Amazon S3","Amazon Route 53"], ans:0, why:"Elastic DR usa replicação contínua para recuperação rápida com mínimo downtime." },
+  { mod:"m6", q:"[M6 Simulada] Qual recurso move objetos no S3 automaticamente para classes mais baratas?", opts:["S3 Lifecycle Policies","EBS Snapshots","Security Groups"], ans:0, why:"S3 Lifecycle automatiza transição e expiração de objetos." }
+];
+
+let saved = JSON.parse(localStorage.getItem('aws_ccp_quiz_v2') || '{}');
+let curFilter = 'all';
+function updateScore() {
+  const hits = Object.entries(saved).filter(([i, o]) => QUIZ[i] && QUIZ[i].ans === o).length;
+  document.getElementById('q-score').textContent = hits;
+}
+window.renderQuiz = (filter, btn) => {
+  curFilter = filter;
+  if (btn) {
+    document.querySelectorAll('#q-filters .btn-sm').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  const list = document.getElementById('q-list');
+  const html = QUIZ.map((item, idx) => {
+    const picked = saved[idx];
+    if (filter === 'm1' && item.mod !== 'm1') return '';
+    if (filter === 'm2' && item.mod !== 'm2') return '';
+    if (filter === 'm3' && item.mod !== 'm3') return '';
+    if (filter === 'm4' && item.mod !== 'm4') return '';
+    if (filter === 'm5' && item.mod !== 'm5') return '';
+    if (filter === 'm6' && item.mod !== 'm6') return '';
+    if (filter === 'wrong' && (picked === undefined || picked === item.ans)) return '';
+    return `<div class="q-card"><b>${idx + 1}. ${item.q}</b>
+      ${item.opts.map((o, oi) => {
+        const cls = picked === oi ? (oi === item.ans ? 'opt correct' : 'opt wrong') : 'opt';
+        return `<button class="${cls}" onclick="ansQ(${idx},${oi})">${o}</button>`;
+      }).join('')}
+      <div class="rationale ${picked !== undefined ? 'show' : ''}">${item.why}</div></div>`;
+  }).join('');
+  list.innerHTML = html || '<p class="lead">Nenhuma questão errada para revisar — parabéns!</p>';
+  updateScore();
+};
+window.ansQ = (idx, oi) => {
+  if (saved[idx] !== undefined && curFilter !== 'wrong') return;
+  saved[idx] = oi;
+  localStorage.setItem('aws_ccp_quiz_v2', JSON.stringify(saved));
+  renderQuiz(curFilter);
+};
+window.resetQuiz = () => {
+  saved = {};
+  localStorage.removeItem('aws_ccp_quiz_v2');
+  renderQuiz('all', document.querySelector('#q-filters [data-f="all"]'));
+};
+let examInterval = null;
+window.startTimedExam = () => {
+  if (examInterval) clearInterval(examInterval);
+  let secs = 600;
+  const el = document.getElementById('exam-timer');
+  el.style.display = 'inline-block';
+  const tick = () => {
+    const m = String(Math.floor(secs / 60)).padStart(2, '0');
+    const s = String(secs % 60).padStart(2, '0');
+    el.textContent = `Prova: ${m}:${s}`;
+    if (secs-- <= 0) { clearInterval(examInterval); el.textContent = 'Tempo esgotado!'; }
+  };
+  tick();
+  examInterval = setInterval(tick, 1000);
+  resetQuiz();
+};
+renderQuiz('all');
+</script>
+</body>
+</html>
