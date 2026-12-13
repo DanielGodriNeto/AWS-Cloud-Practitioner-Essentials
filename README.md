@@ -27,3 +27,7 @@ Repositório dedicado ao certificado **AWS Cloud Practitioner Essentials** (AWS 
 11. **Módulo 11:** Pricing & Support (Free Tier, Pricing Calculator, Cost Explorer, Budgets, 4 Support Plans)
 12. **Módulo 12:** Migrating to the AWS Cloud (AWS CAF, 6 Rs, Snow Family)
 13. **Módulo 13:** Well-Architected Framework (6 Pillars)
+
+## Estado e próximo passo
+- Estado: concluído (certificado AWS Cloud Practitioner Essentials).
+- Próximo passo: verificar com o usuário.
